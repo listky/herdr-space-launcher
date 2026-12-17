@@ -1,0 +1,11 @@
+node_modules/
+coverage/
+*.log
+.env
+.env.*
+config.toml
+config.toml.bak*
+projects.json
+!examples/projects.json
+projects.json.lock
+projects.json.*.tmp

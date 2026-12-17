@@ -1,0 +1,11 @@
+[[keys.command]]
+key = "prefix+f"
+type = "plugin_action"
+command = "workspace-launcher.open"
+description = "Workspace Launcher"
+
+[[keys.command]]
+key = "prefix+a"
+type = "plugin_action"
+command = "workspace-launcher.bookmark"
+description = "Add to Workspace Launcher"

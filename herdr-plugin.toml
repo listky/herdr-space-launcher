@@ -1,0 +1,26 @@
+id = "workspace-launcher"
+name = "Workspace Launcher"
+version = "1.1.0"
+min_herdr_version = "0.9.5"
+platforms = ["windows"]
+description = "Bookmark folders and open them in Herdr with pi-bolt"
+
+[[actions]]
+id = "open"
+title = "Workspace Launcher"
+contexts = ["global"]
+command = ["node", "index.js", "open"]
+
+[[actions]]
+id = "bookmark"
+title = "Add to Workspace Launcher"
+contexts = ["workspace"]
+command = ["node", "index.js", "bookmark"]
+
+[[panes]]
+id = "picker"
+title = "Workspace Launcher"
+placement = "popup"
+width = "74%"
+height = 18
+command = ["node", "index.js", "picker"]

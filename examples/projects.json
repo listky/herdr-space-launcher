@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "defaultAgent": "pi-bolt",
+  "projects": [
+    {
+      "id": "da023f5e-631e-4019-8416-e78b4088f8a7",
+      "name": "order-system",
+      "path": "D:\\workspace\\order-system",
+      "source": "bookmark",
+      "createdAt": "2026-12-16T15:00:00.000Z",
+      "workspaceId": null,
+      "paneId": null
+    },
+    {
+      "id": "5ada4302-a423-43d0-b178-cce03e32de6b",
+      "name": "admin-web",
+      "path": "D:\\workspace\\admin-web",
+      "source": "manual",
+      "createdAt": "2026-12-16T15:01:00.000Z",
+      "workspaceId": null,
+      "paneId": null
+    },
+    {
+      "id": "efc8326b-2532-431d-abad-41fa2df066eb",
+      "name": "agent-tools",
+      "path": "D:\\workspace\\agent-tools",
+      "source": "manual",
+      "createdAt": "2026-12-16T15:02:00.000Z",
+      "workspaceId": null,
+      "paneId": null
+    }
+  ]
+}
