@@ -1,3 +1,4 @@
+import { t } from './i18n.js'
 import fs from 'node:fs'
 import path, { win32 } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -5,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 export function normalize(input) {
   const value = input.trim().replace(/^"(.*)"$/, '$1').replaceAll('/', '\\')
   if (!/^(?:[a-z]:\\|\\\\[^\\?.][^\\]*\\[^\\]+)/i.test(value) || /[\x00-\x1f"<>|*?]/.test(value)) {
-    throw new Error('请输入 Windows 绝对路径，例如 D:\\workspace\\demo')
+    throw new Error(t('absolutePath'))
   }
   const full = win32.normalize(value)
   return full === win32.parse(full).root ? full : full.replace(/\\$/, '')
@@ -19,12 +20,12 @@ export function samePath(a, b) {
 export function directory(input) {
   const full = normalize(input)
   try { if (fs.statSync(full).isDirectory()) return full } catch { /* unavailable */ }
-  throw new Error(`目录不可用，请检查路径或移除登记 ${full}`)
+  throw new Error(t('unavailable', { path: full }))
 }
 
 function validate(data) {
   if (data?.version !== 1 || data.defaultAgent !== 'pi-bolt' || !Array.isArray(data.projects)) {
-    throw new Error('配置版本或结构无效')
+    throw new Error(t('invalidConfig'))
   }
   const ids = new Set(), paths = new Set()
   for (const p of data.projects) {
@@ -32,7 +33,7 @@ function validate(data) {
     if (!p || !text(p.id) || !text(p.name) || !text(p.path) || !text(p.createdAt) ||
         !Number.isFinite(Date.parse(p.createdAt)) || !['manual', 'bookmark'].includes(p.source) ||
         [p.workspaceId, p.paneId, p.terminalId, p.session].some(v => v != null && !text(v)) ||
-        ids.has(p.id) || paths.has(key(p.path))) throw new Error('项目记录无效或重复')
+        ids.has(p.id) || paths.has(key(p.path))) throw new Error(t('invalidProject'))
     ids.add(p.id)
     paths.add(key(p.path))
   }
@@ -41,7 +42,7 @@ function validate(data) {
 
 export class Projects {
   constructor(root = process.env.HERDR_PLUGIN_STATE_DIR) {
-    if (!root) throw new Error('请从 Herdr 插件入口运行')
+    if (!root) throw new Error(t('pluginRequired'))
     fs.mkdirSync(root, { recursive: true })
     this.file = path.join(root, 'projects.json')
   }
@@ -51,7 +52,7 @@ export class Projects {
       return validate(JSON.parse(fs.readFileSync(this.file, 'utf8').replace(/^\uFEFF/, '')))
     } catch (err) {
       if (err.code === 'ENOENT') return { version: 1, defaultAgent: 'pi-bolt', projects: [] }
-      throw new Error(`配置无法读取，已保留原文件 ${this.file} · ${err.message}`)
+      throw new Error(t('readFailed', { path: this.file, detail: err.message }))
     }
   }
 
@@ -59,7 +60,7 @@ export class Projects {
   update(change) {
     const lock = `${this.file}.lock`
     try { fs.writeFileSync(lock, String(process.pid), { flag: 'wx' }) } catch (err) {
-      if (err.code === 'EEXIST') throw new Error(`配置正在写入，请稍后重试。若持续失败，请检查 ${lock}`)
+      if (err.code === 'EEXIST') throw new Error(t('locked', { path: lock }))
       throw err
     }
     const tmp = `${this.file}.${randomUUID()}.tmp`
@@ -94,7 +95,7 @@ export class Projects {
 
   bookmark(context) {
     const cwd = context.workspace_cwd || context.focused_pane_cwd
-    if (!cwd) throw new Error('请先选中位于项目根目录的 Pane')
+    if (!cwd) throw new Error(t('selectRoot'))
     return this.add(cwd, context)
   }
 
@@ -112,7 +113,7 @@ export class Projects {
     if (Object.entries(binding).every(([k, v]) => project[k] === v)) return
     this.update(list => {
       const saved = list.find(p => p.id === project.id && samePath(p.path, project.path))
-      if (!saved) throw new Error('项目登记已变更，请重新选择')
+      if (!saved) throw new Error(t('projectChanged'))
       Object.assign(saved, binding)
     })
   }

@@ -1,3 +1,4 @@
+import { t } from './i18n.js'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -16,7 +17,7 @@ export async function herdr(...args) {
     let api
     try { api = JSON.parse(err.stderr).error } catch { /* CLI unavailable */ }
     if (api) throw Object.assign(new Error(api.message), { code: api.code })
-    throw new Error(`无法调用 Herdr，请检查服务是否运行。${err.stderr?.trim() || err.message}`)
+    throw new Error(t('herdrUnavailable', { detail: err.stderr?.trim() || err.message }))
   }
   if (args[0] === 'pane' && args[1] === 'read') return output.trimEnd()
   if (!output.trim()) return
@@ -38,7 +39,7 @@ async function lookup(project, session, call) {
       const { pane } = await call('pane', 'get', project.paneId)
       if (pane.workspace_id === project.workspaceId && matches(pane)) return pane
       if (project.terminalId && project.terminalId === pane.terminal_id) {
-        throw new Error('该 Pane 的目录已改变，请先返回项目根目录')
+        throw new Error(t('cwdChanged'))
       }
     } catch (err) {
       if (!['pane_not_found', 'workspace_not_found'].includes(err.code)) throw err
@@ -57,9 +58,9 @@ async function launch(pane, project, call) {
   // On Windows process-info alone can report pwsh even while an application owns input.
   // Only submit a fixed command to an empty, standard PowerShell prompt.
   for (let i = 0; i < 24; i++) {
-    if (!samePath(pane.cwd, project.path)) throw new Error('Pane 工作目录不匹配，已取消启动')
+    if (!samePath(pane.cwd, project.path)) throw new Error(t('cwdMismatch'))
     if (isBolt(pane)) return
-    if (pane.agent) throw new Error(`Pane 正在运行 ${pane.agent}，未发送命令`)
+    if (pane.agent) throw new Error(t('agentRunning', { agent: pane.agent }))
     const last = await call('pane', 'read', id, '--source', 'recent-unwrapped', '--lines', '1')
     if (last.toLowerCase() === `ps ${pane.cwd}>`.toLowerCase()) {
       const { process_info: info } = await call('pane', 'process-info', '--pane', id)
@@ -71,7 +72,7 @@ async function launch(pane, project, call) {
     await delay(100)
     pane = (await call('pane', 'get', id)).pane
   }
-  throw new Error('未检测到空闲的 PS 路径> 提示符，请先让 PowerShell 7 返回空提示符')
+  throw new Error(t('promptRequired'))
 }
 
 async function confirmStart(id, cwd, call) {
@@ -84,16 +85,16 @@ async function confirmStart(id, cwd, call) {
     // Ignore diagnostics left in scrollback by a previous attempt.
     const latest = tail.split(/^PS .+?>\s*pi-bolt\s*$/im).at(-1)
     if (/pi-bolt.*(?:not recognized|无法识别|不会被识别|找不到)|CommandNotFoundException/i.test(latest)) {
-      throw new Error('PowerShell 找不到 pi-bolt，请检查 Herdr 的 PATH')
+      throw new Error(t('boltMissing'))
     }
-    if (/^PS .+>$/i.test(tail.split('\n').at(-1))) throw new Error('pi-bolt 已退出，请检查 Pane 内的错误')
+    if (/^PS .+>$/i.test(tail.split('\n').at(-1))) throw new Error(t('boltExited'))
   }
-  throw new Error('Herdr 未能确认 pi-bolt 启动，请检查 Pane')
+  throw new Error(t('startUnconfirmed'))
 }
 
 export async function openProject(store, id, call = herdr, session = process.env.HERDR_SOCKET_PATH) {
   const project = store.read().projects.find(p => p.id === id)
-  if (!project) throw new Error('项目登记已移除')
+  if (!project) throw new Error(t('projectRemoved'))
   const cwd = directory(project.path)
   let pane = await lookup(project, session, call)
   let focused = false

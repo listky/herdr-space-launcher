@@ -77,18 +77,18 @@ test('bad JSON or schema is preserved, locked config is not replaced', t => {
   const { store } = fixture(t)
   for (const text of ['{', '{}', '{"version":1,"defaultAgent":"pi-bolt","projects":[null]}']) {
     fs.writeFileSync(store.file, text)
-    assert.throws(() => store.remove('x'), /保留原文件/)
+    assert.throws(() => store.remove('x'), /保留原文件|Original preserved/)
     assert.equal(fs.readFileSync(store.file, 'utf8'), text)
   }
   fs.writeFileSync(store.file + '.lock', 'other')
-  assert.throws(() => store.remove('x'), /正在写入/)
+  assert.throws(() => store.remove('x'), /正在写入|Write in progress/)
 })
 
 test('missing directory blocks all Herdr calls and still allows removal', windows, async t => {
   const { store, cwd } = fixture(t)
   const p = store.add(cwd)
   fs.rmdirSync(cwd)
-  await assert.rejects(openProject(store, p.id, () => assert.fail()), /目录不可用/)
+  await assert.rejects(openProject(store, p.id, () => assert.fail()), /目录不可用|Folder unavailable/)
   assert.ok(store.remove(p.id))
 })
 
@@ -143,7 +143,7 @@ test('only an idle pwsh prompt receives pi-bolt and unsuccessful startup never m
         return
       default: assert.fail(args.join(' '))
     }
-  }), /找不到 pi-bolt/)
+  }), /找不到 pi-bolt|cannot find pi-bolt/)
   const saved = store.read().projects[0]
   assert.equal(saved.workspaceId, pane.workspace_id)
   assert.equal(saved.agent, undefined)
@@ -155,5 +155,5 @@ test('different agent is never sent a command', windows, async t => {
   await assert.rejects(openProject(store, p.id, async (group, verb) => {
     assert.ok(['get', 'focus'].includes(verb))
     return { pane: { ...pane, agent: 'other' }, workspace: { active_tab_id: pane.tab_id } }
-  }), /正在运行 other/)
+  }), /正在运行 other|running other/)
 })

@@ -1,3 +1,5 @@
+param([Parameter(Mandatory)][string]$Title)
+
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 Add-Type -AssemblyName System.Windows.Forms
@@ -10,7 +12,7 @@ try {
     $owner.Opacity = 0
     $owner.TopMost = $true
     $owner.Show()
-    $dialog.Description = 'Workspace Launcher - Select a project folder'
+    $dialog.Description = "Workspace Launcher - $Title"
     $dialog.UseDescriptionForTitle = $true
     $dialog.AutoUpgradeEnabled = $true
     if ($dialog.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) {

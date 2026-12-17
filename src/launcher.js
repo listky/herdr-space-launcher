@@ -1,3 +1,4 @@
+import { t } from './i18n.js'
 import { emitKeypressEvents } from 'node:readline'
 import process from 'node:process'
 import { notify, openProject } from './herdr.js'
@@ -25,7 +26,7 @@ export function filterProjects(projects, query) {
 }
 
 export async function launcher(store, stdin = process.stdin, stdout = process.stdout) {
-  if (!stdin.isTTY || !stdout.isTTY) throw new Error('需要 Herdr 交互式终端')
+  if (!stdin.isTTY || !stdout.isTTY) throw new Error(t('terminalRequired'))
   let projects = store.read().projects
   let query = '', input = '', mode = 'list', cursor = 0, message = '', busy = false
   const results = () => filterProjects(projects, query)
@@ -37,26 +38,27 @@ export async function launcher(store, stdin = process.stdin, stdout = process.st
     const lines = []
     const line = (text = '', style = '') => lines.push(' ' + style + fit(text, width) + reset)
     if (mode === 'path') {
-      line('输入或粘贴绝对路径')
+      line(t('enterPath'))
       line('> ' + input + '▏', accent)
-      line('Enter 添加   Esc 取消', muted)
+      line(`Enter ${t('add')}   Esc ${t('cancel')}`, muted)
     } else if (mode === 'delete') {
-      line('移除登记？目录、Workspace 和 Agent 将保留。', warn)
+      line(t('confirmRemove'), warn)
       line(item.path)
-      line('Enter 移除   Esc 取消', muted)
+      line(`Enter ${t('remove')}   Esc ${t('cancel')}`, muted)
     } else {
       const count = `${list.length}/${projects.length}`
-      const search = fit('/ ' + (query || '输入项目名筛选'), width - count.length - 2)
+      const search = fit('/ ' + (query || t('filter')), width - count.length - 2)
       lines.push(` ${query ? '' : muted}${search}${reset}  ${muted}${count}${reset}`)
       const start = Math.max(0, cursor - rows + 1)
       for (let i = start; i < Math.min(start + rows, list.length + 1); i++) {
-        const name = i === list.length ? '+ Add Project' : list[i].name
+        const name = i === list.length ? t('addProject') : list[i].name
         line((cursor === i ? '› ' : '  ') + name, cursor === i ? accent : '')
       }
-      const hint = query && !list.length ? '没有匹配的项目' : '选择文件夹，或按 Ctrl+P 输入路径'
+      const hint = query && !list.length ? t('noMatches') : t('chooseHint')
       line(`  └ ${item ? item.path : hint}`, muted)
-      line('↑↓ 选择   Enter ' + (item ? '打开' : '添加') + '   Esc 关闭' + (query ? '   Ctrl+U 清空' : ''))
-      line('Ctrl+A 添加   Ctrl+P 输入路径   Del 移除', muted)
+      const clear = query ? `   Ctrl+U ${t('clear')}` : ''
+      line(`↑↓ ${t('select')}   Enter ${item ? t('open') : t('add')}   Esc ${t('close')}${clear}`)
+      line(`Ctrl+A ${t('add')}   Ctrl+P ${t('path')}   Del ${t('remove')}`, muted)
     }
     if (message) line(message, warn)
     stdout.write('\x1b[H\x1b[2J' + lines.slice(0, stdout.rows).join('\r\n'))
@@ -72,7 +74,7 @@ export async function launcher(store, stdin = process.stdin, stdout = process.st
   function add(value) {
     const p = store.add(value)
     query = ''
-    refresh(p ? `已添加 ${p.name}` : '该目录已登记')
+    refresh(p ? t('added', { name: p.name }) : t('duplicate'))
     if (p) cursor = projects.findIndex(x => x.id === p.id)
   }
 
@@ -97,7 +99,7 @@ export async function launcher(store, stdin = process.stdin, stdout = process.st
           } else if (mode === 'delete') {
             if (name === 'return') {
               store.remove(selected().id)
-              refresh('已移除登记')
+              refresh(t('removed'))
             }
           } else if (mode === 'path' && name === 'return') {
             add(input)
@@ -113,7 +115,7 @@ export async function launcher(store, stdin = process.stdin, stdout = process.st
             busy = true
             const p = selected()
             if (p && name === 'return') {
-              message = `正在打开 ${p.name}…`
+              message = t('opening', { name: p.name })
               render()
               try {
                 await openProject(store, p.id)
@@ -129,7 +131,7 @@ export async function launcher(store, stdin = process.stdin, stdout = process.st
               }
               return resolve()
             }
-            message = '请选择文件夹…'
+            message = t('chooseFolder')
             render()
             let folder
             try {
@@ -138,7 +140,7 @@ export async function launcher(store, stdin = process.stdin, stdout = process.st
             } catch {
               mode = 'path'
               input = ''
-              message = '选择器不可用，请手动输入路径'
+              message = t('pickerUnavailable')
             }
             if (folder) add(folder)
           } else {

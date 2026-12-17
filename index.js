@@ -1,3 +1,4 @@
+import { t } from './src/i18n.js'
 import { herdr, notify } from './src/herdr.js'
 import { Projects } from './src/projects.js'
 
@@ -8,7 +9,7 @@ try {
       break
     case 'bookmark': {
       const project = new Projects().bookmark(JSON.parse(process.env.HERDR_PLUGIN_CONTEXT_JSON || '{}'))
-      await notify(project ? `已收藏 ${project.name}` : '该目录已收藏')
+      await notify(project ? t('bookmarked', { name: project.name }) : t('alreadyBookmarked'))
       break
     }
     case 'picker': {
@@ -16,7 +17,7 @@ try {
       await launcher(new Projects())
       break
     }
-    default: throw new Error('请通过 Herdr 调用 workspace-launcher.open 或 workspace-launcher.bookmark')
+    default: throw new Error(t('usage'))
   }
 } catch (error) {
   console.error(error.message)
