@@ -64,7 +64,8 @@ test('snapshot matches cwd, respects current bindings and prefers the requested 
 
 for (const [defaultAgent, agentOverride, expected] of [
   [undefined, undefined, 'pi-bolt'], ['claude', undefined, 'claude'],
-  ['terminal', 'codex', 'codex'], ['claude', 'gemini', 'gemini']
+  ['terminal', 'codex', 'codex'], ['claude', 'gemini', 'gemini'],
+  ['pi-bolt', 'omp', 'omp'], ['omp', undefined, 'omp'], ['omp', 'pi-bolt', 'pi-bolt']
 ]) {
   test(`only the selected command ${expected} is sent after both prompt checks`, async ctx => {
     const { events, open } = fixture(ctx, { defaultAgent, agentOverride })
@@ -73,6 +74,17 @@ for (const [defaultAgent, agentOverride, expected] of [
       ['bind', 'p1'], ['pane read', 'p1', '--source', 'recent-unwrapped', '--lines', '1'],
       ['pane process-info', '--pane', 'p1'], ['pane run', 'p1', expected], ['pane get', 'p1'], ['opened']
     ])
+  })
+}
+
+for (const [agent, other] of [['omp', 'pi-bolt'], ['pi-bolt', 'omp']]) {
+  test(`selects ${agent} when ${other} shares the folder, without sending input`, async ctx => {
+    const cached = { ...pane, agent: other, agent_status: 'working' }
+    const target = { ...pane, pane_id: 'p2', agent, agent_status: 'idle' }
+    const { project, events, open } = fixture(ctx, { defaultAgent: agent, panes: [cached, target], get: () => cached })
+    Object.assign(project, { paneId: 'p1', workspaceId: 'w1', session: 'current' })
+    assert.equal(await open(), 'p2')
+    assert.ok(!events.some(([action]) => action === 'pane run' || action === 'workspace create'))
   })
 }
 

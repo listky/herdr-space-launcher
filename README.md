@@ -1,4 +1,4 @@
-# Workspace Launcher 1.5.0
+# Workspace Launcher 1.5.1
 
 English | [简体中文](README.zh-CN.md)
 
@@ -80,7 +80,9 @@ Type `hsl` to find `herdr-space-launcher`. Matching characters are underlined. E
 
 On opening or refreshing, the launcher requests one pane snapshot for the current session. The running count includes projects with a detected agent. Shells without agents appear as Terminal. Agent status comes from Herdr. Unknown means the status could not be confirmed. Unavailable local folders can show Missing. UNC shares are checked when opened. Press F5 for a new snapshot.
 
-Use **F2** for shortcuts, language, default agent, sorting, status visibility and the config folder. Use ↑/↓ to select a row, ←/→ to change a value, Enter to save or open a submenu, and Esc to cancel. Choose recent, name or registration order. **Ctrl+E** overrides the agent for one project. Choose `pi-bolt`, Claude Code (`claude`), Codex (`codex`), Gemini CLI (`gemini`) or Shell only. Shell only and disabled auto-start both open or focus the terminal without sending a command. Existing agents keep running.
+Use **F2** for shortcuts, language, default agent, sorting, status visibility and the config folder. Use ↑/↓ to select a row, ←/→ to change a value, Enter to save or open a submenu, and Esc to cancel. Choose recent, name or registration order. **Ctrl+E** overrides the agent for one project. Choose `pi-bolt`, Claude Code (`claude`), Codex (`codex`), Gemini CLI (`gemini`), Oh My Pi (`omp`) or Shell only. Shell only and disabled auto-start both open or focus the terminal without sending a command. Existing agents keep running.
+
+Herdr reports `pi-bolt` and `omp` separately. If the status is Unknown just after startup, press F5 after the agent finishes loading. When both agents share a folder, the launcher displays the pane selected for the project’s agent preference.
 
 ## Bookmarks and optional shortcuts
 

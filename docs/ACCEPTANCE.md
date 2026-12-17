@@ -1,5 +1,9 @@
 # Workspace Launcher 验收记录
 
+## 2026-12-17 v1.5.1 pi-bolt 与 omp
+
+在隔离的 Herdr 0.9.5 会话中，分别通过插件打开两个临时项目。`omp` 19.5.0 在 `w1:p1` 启动，`pi-bolt` 在 `w2:p1` 启动。两次重新打开都只调用了 `pane get` 与 `workspace focus`，未重复发送启动命令。Herdr 最初将 `omp` 的状态报告为 `unknown`，再次查询时两者均为 `idle`。自动化测试还覆盖同目录下两个 Agent 的定向选择。
+
 ## 2026-12-17 v1.5.0 项目列表与启动偏好
 
 在 Windows 11、Node 26.15.0 和 Herdr 0.9.5 下使用两个独立的测试会话操作真实 TUI。输入 `hsl` 命中 `herdr-space-launcher`，Ctrl+T 置顶，Ctrl+E 选仅终端并打开，确认创建工作区且没有 Agent。F1 显示帮助，F2 可切换界面语言、默认 Agent、名称排序和状态显示。F5 可以刷新列表。

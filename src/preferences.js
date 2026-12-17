@@ -1,6 +1,6 @@
 import { t } from './i18n.js'
 
-export const agents = ['pi-bolt', 'claude', 'codex', 'gemini', 'terminal']
+export const agents = ['pi-bolt', 'claude', 'codex', 'gemini', 'omp', 'terminal']
 export const orders = ['recent', 'name', 'addedOrder']
 
 export function agentFor(project, defaultAgent = 'pi-bolt') {

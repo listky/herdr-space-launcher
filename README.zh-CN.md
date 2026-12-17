@@ -1,4 +1,4 @@
-# Workspace Launcher 1.5.0
+# Workspace Launcher 1.5.1
 
 [English](README.md) | 简体中文
 
@@ -80,7 +80,9 @@ herdr plugin action invoke workspace-launcher.open
 
 打开或刷新列表时，启动器一次性读取当前会话的 Pane 信息。“运行中”统计检测到 Agent 的项目数。没有 Agent 的已打开窗格显示“终端”。工作中、受阻、空闲等状态来自 Herdr，无法确认时显示“未知”。本地目录不存在时可显示“目录失效”，网络共享目录在打开时校验。按 F5 可重新获取状态。
 
-按 **F2** 可设置快捷键、语言、默认 Agent、排序、状态显示，也能打开配置目录。用 ↑/↓ 选择项目，←/→ 切换选项，Enter 保存或进入子菜单，Esc 取消。支持按最近打开、名称或添加顺序排序。按 **Ctrl+E** 单独设置项目，可选跟随默认、`pi-bolt`、Claude Code（`claude`）、Codex（`codex`）、Gemini CLI（`gemini`）或仅终端。选择仅终端或关闭自动启动后，插件只打开或切换工作区，不发送命令，已有 Agent 保持运行。
+按 **F2** 可设置快捷键、语言、默认 Agent、排序、状态显示，也能打开配置目录。用 ↑/↓ 选择项目，←/→ 切换选项，Enter 保存或进入子菜单，Esc 取消。支持按最近打开、名称或添加顺序排序。按 **Ctrl+E** 单独设置项目，可选跟随默认、`pi-bolt`、Claude Code（`claude`）、Codex（`codex`）、Gemini CLI（`gemini`）、Oh My Pi（`omp`）或仅终端。选择仅终端或关闭自动启动后，插件只打开或切换工作区，不发送命令，已有 Agent 保持运行。
+
+Herdr 会分别识别 `pi-bolt` 和 `omp`。刚启动时如果状态显示“未知”，待 Agent 加载完成后按 F5 刷新。同一目录同时运行两者时，启动器按项目的 Agent 偏好选择一个窗格显示状态。
 
 ## 收藏当前项目和可选快捷键
 
