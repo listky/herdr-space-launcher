@@ -1,4 +1,14 @@
-# Workspace Launcher 1.1.0 验收记录
+# Workspace Launcher 验收记录
+
+## 2026-12-17 v1.5.0 项目列表与启动偏好
+
+在 Windows 11、Node 26.15.0 和 Herdr 0.9.5 下使用两个独立的测试会话操作真实 TUI。输入 `hsl` 命中 `herdr-space-launcher`，Ctrl+T 置顶，Ctrl+E 选仅终端并打开，确认创建工作区且没有 Agent。F1 显示帮助，F2 可切换界面语言、默认 Agent、名称排序和状态显示。F5 可以刷新列表。
+
+`order-system` 启动 pi-bolt 后显示 Idle。`alpha-web` 选择 Claude Code 时，测试会话 PATH 里的第一个 `claude.exe` 返回 `error: CommandNotFound`，这次失败没有更新 `lastOpenedAt`。仅在测试 Pane 调整 PATH，使用可执行的 Claude Code 2.1.123 重新打开，Herdr 报告 `claude` 和 `blocked`，停在目录信任提示。未确认授权。此时显示两个运行中的 Agent，置顶项目在首行，其他项目按最近成功打开的时间排序。
+
+Codex 和 Gemini CLI 通过模拟 Herdr 调用验证。资源管理器和剪贴板的快捷键通过注入替身验证目标路径。见 `test/agents.test.js`、`test/efficiency.test.js` 和 `test/list.test.js`。
+
+## v1.1.0 初始验收
 
 2026-12-16 在 Windows 11 build 26300、PowerShell 7.6.9、Node 26.15.0、Herdr TUI 0.9.5 客户端和服务端上执行。使用独立命名会话运行项目，通过另一测试会话附加真实 TUI，发送键盘输入并读取界面。快捷键仅在测试配置中加载。系统目录选择器由 Windows UI Automation 操作。
 

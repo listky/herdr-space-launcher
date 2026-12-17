@@ -2,6 +2,7 @@ import { t } from './i18n.js'
 import fs from 'node:fs'
 import path, { win32 } from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { agents, orders } from './preferences.js'
 
 export function normalize(input) {
   const value = input.trim().replace(/^"(.*)"$/, '$1').replaceAll('/', '\\')
@@ -25,7 +26,9 @@ export function directory(input) {
 }
 
 function validate(data) {
-  if (data?.version !== 1 || data.defaultAgent !== 'pi-bolt' || !Array.isArray(data.projects)) {
+  if (data?.version !== 1 || !agents.includes(data.defaultAgent) || !Array.isArray(data.projects) ||
+      (data.order !== undefined && !orders.includes(data.order)) ||
+      (data.showStatus !== undefined && typeof data.showStatus !== 'boolean')) {
     throw new Error(t('invalidConfig'))
   }
   const ids = new Set(), paths = new Set()
@@ -34,6 +37,9 @@ function validate(data) {
     if (!p || !text(p.id) || !text(p.name) || !text(p.path) || !text(p.createdAt) ||
         !Number.isFinite(Date.parse(p.createdAt)) || !['manual', 'bookmark'].includes(p.source) ||
         [p.workspaceId, p.paneId, p.terminalId, p.session].some(v => v != null && !text(v)) ||
+        (p.agentOverride != null && !agents.includes(p.agentOverride)) ||
+        [p.pinned, p.autoStart].some(v => v !== undefined && typeof v !== 'boolean') ||
+        (p.lastOpenedAt !== undefined && (!text(p.lastOpenedAt) || !Number.isFinite(Date.parse(p.lastOpenedAt)))) ||
         ids.has(p.id) || paths.has(key(p.path))) throw new Error(t('invalidProject'))
     ids.add(p.id)
     paths.add(key(p.path))
@@ -67,7 +73,7 @@ export class Projects {
     const tmp = `${this.file}.${randomUUID()}.tmp`
     try {
       const data = this.read()
-      const result = change(data.projects)
+      const result = change(data.projects, data)
       if (result !== false) {
         fs.writeFileSync(tmp, JSON.stringify(validate(data), null, 2) + '\n', { flag: 'wx', flush: true })
         fs.renameSync(tmp, this.file)
@@ -116,6 +122,33 @@ export class Projects {
       if (saved.name === name) return false
       saved.name = name
       return saved
+    })
+  }
+
+  setOptions({ defaultAgent, order, showStatus }) {
+    this.update((_, data) => { Object.assign(data, { defaultAgent, order, showStatus }) })
+  }
+
+  edit(project, { pinned, agentOverride, autoStart, name }) {
+    if (name !== undefined && !displayName(name)) throw new Error(t('invalidName'))
+    return this.update(list => {
+      const saved = list.find(p => p.id === project.id && samePath(p.path, project.path))
+      if (!saved) throw new Error(t('projectRemoved'))
+      for (const [key, value] of Object.entries({ pinned, agentOverride, autoStart, name: name?.trim() })) {
+        if (value === undefined) continue
+        if (saved[key] !== project[key]) throw new Error(t('projectChanged'))
+        if (value === null) delete saved[key]
+        else saved[key] = value
+      }
+      return saved
+    })
+  }
+
+  opened(project) {
+    this.update(list => {
+      const saved = list.find(p => p.id === project.id && samePath(p.path, project.path))
+      if (!saved) return false
+      saved.lastOpenedAt = new Date().toISOString()
     })
   }
 

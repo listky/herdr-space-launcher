@@ -3,14 +3,23 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { setTimeout as delay } from 'node:timers/promises'
 import { directory, samePath } from './projects.js'
+import { agentFor, agents } from './preferences.js'
 
 const execute = promisify(execFile)
 
-export async function herdr(...args) {
+export function herdr(...args) {
+  return request(args)
+}
+
+export function listPanes(signal) {
+  return request(['pane', 'list'], signal)
+}
+
+async function request(args, signal) {
   let output
   try {
     const result = await execute(process.env.HERDR_BIN_PATH || 'herdr', args, {
-      windowsHide: true, timeout: 8000, maxBuffer: 8 * 1024 * 1024
+      windowsHide: true, timeout: 8000, maxBuffer: 8 * 1024 * 1024, signal
     })
     output = result.stdout
   } catch (err) {
@@ -29,45 +38,64 @@ export async function notify(message) {
   if (!result.shown) console.log(message)
 }
 
-const isBolt = pane => pane.agent?.toLowerCase() === 'pi-bolt'
+const commands = agents.filter(agent => agent !== 'terminal')
+const activeAgent = pane => pane.agent_status === 'exited' ? undefined : pane.agent?.toLowerCase()
+const sameSession = (project, session) => !project.session || project.session === session
+const bound = (project, pane) => pane.pane_id === project.paneId && pane.workspace_id === project.workspaceId
 
-async function lookup(project, session, call) {
-  const cached = !project.session || project.session === session
-  const matches = p => samePath(p.cwd, project.path)
-  if (cached && project.paneId) {
+export function choosePane(project, panes, session, agent) {
+  const candidates = panes.filter(p => samePath(p.cwd, project.path))
+  const local = sameSession(project, session) && project.workspaceId
+    ? candidates.filter(p => p.workspace_id === project.workspaceId) : []
+  const cached = local.find(p => bound(project, p))
+  if (cached && keepBinding(cached, agent)) return cached
+  const matches = p => activeAgent(p) === agent
+  const pool = local.length ? local : candidates
+  return pool.find(matches) || candidates.find(matches) || cached || pool.find(p => !activeAgent(p)) || pool[0]
+}
+
+function keepBinding(pane, agent) {
+  const running = activeAgent(pane)
+  // Unknown applications stay bound and are rejected by launch without touching input.
+  return agent === 'terminal' || running === agent || (running && !commands.includes(running))
+}
+
+async function lookup(project, session, agent, call) {
+  if (sameSession(project, session) && project.paneId) {
     try {
       const { pane } = await call('pane', 'get', project.paneId)
-      if (pane.workspace_id === project.workspaceId && matches(pane)) return pane
-      if (project.terminalId && project.terminalId === pane.terminal_id) {
+      if (bound(project, pane) && samePath(pane.cwd, project.path)) {
+        if (keepBinding(pane, agent)) return pane
+      } else if (project.terminalId && project.terminalId === pane.terminal_id) {
         throw new Error(t('cwdChanged'))
       }
     } catch (err) {
       if (!['pane_not_found', 'workspace_not_found'].includes(err.code)) throw err
     }
   }
-  // Only discover by directory on first use or after losing the cached binding.
+  // Check for a live match before starting a duplicate or reporting an agent conflict.
   const { panes } = await call('pane', 'list')
-  const candidates = panes.filter(matches)
-  const local = cached ? candidates.filter(p => p.workspace_id === project.workspaceId) : []
-  const pool = local.length ? local : candidates
-  return pool.find(isBolt) || pool.find(p => !p.agent) || pool[0]
+  return choosePane(project, panes, session, agent)
 }
 
-async function launch(pane, project, call) {
+async function launch(pane, project, agent, call) {
+  const command = commands.find(name => name === agent)
+  if (!command) throw new Error(t('invalidConfig'))
   const id = pane.pane_id
   // On Windows process-info alone can report pwsh even while an application owns input.
   // Only submit a fixed command to an empty, standard PowerShell prompt.
   for (let i = 0; i < 24; i++) {
     if (!samePath(pane.cwd, project.path)) throw new Error(t('cwdMismatch'))
-    if (isBolt(pane)) return
-    if (pane.agent) throw new Error(t('agentRunning', { agent: pane.agent }))
+    const running = activeAgent(pane)
+    if (running === agent) return
+    if (running) throw new Error(t('agentRunning', { agent: pane.agent }))
     const last = await call('pane', 'read', id, '--source', 'recent-unwrapped', '--lines', '1')
     if (last.toLowerCase() === `ps ${pane.cwd}>`.toLowerCase()) {
       const { process_info: info } = await call('pane', 'process-info', '--pane', id)
       if (info.foreground_processes.length !== 1 || !info.foreground_processes.some(p =>
         p.pid === info.shell_pid && /^pwsh(?:\.exe)?$/i.test(p.name))) break
-      await call('pane', 'run', id, 'pi-bolt')
-      return confirmStart(id, project.path, call)
+      await call('pane', 'run', id, command)
+      return confirmStart(id, project.path, command, call)
     }
     await delay(100)
     pane = (await call('pane', 'get', id)).pane
@@ -75,28 +103,31 @@ async function launch(pane, project, call) {
   throw new Error(t('promptRequired'))
 }
 
-async function confirmStart(id, cwd, call) {
+async function confirmStart(id, cwd, agent, call) {
   const deadline = Date.now() + 12000
+  const invocation = new RegExp(`^PS .+?>[ \\t]*${agent}[ \\t]*$`, 'im')
+  const missing = new RegExp(`${agent}.*(?:not recognized|无法识别|不会被识别|找不到|项识别为)|CommandNotFoundException|^error: CommandNotFound$`, 'im')
   while (Date.now() < deadline) {
     await delay(150)
     const { pane } = await call('pane', 'get', id)
-    if (isBolt(pane) && samePath(pane.cwd, cwd)) return
+    if (!samePath(pane.cwd, cwd)) throw new Error(t('cwdMismatch'))
+    if (activeAgent(pane) === agent) return
     const tail = await call('pane', 'read', id, '--source', 'recent-unwrapped', '--lines', '6')
     // Ignore diagnostics left in scrollback by a previous attempt.
-    const latest = tail.split(/^PS .+?>\s*pi-bolt\s*$/im).at(-1)
-    if (/pi-bolt.*(?:not recognized|无法识别|不会被识别|找不到)|CommandNotFoundException/i.test(latest)) {
-      throw new Error(t('boltMissing'))
-    }
-    if (/^PS .+>$/i.test(tail.split('\n').at(-1))) throw new Error(t('boltExited'))
+    const latest = tail.split(invocation).at(-1)
+    if (missing.test(latest)) throw new Error(t('agentMissing', { agent }))
+    if (/^PS .+>$/i.test(tail.split('\n').at(-1))) throw new Error(t('agentExited', { agent }))
   }
   throw new Error(t('startUnconfirmed'))
 }
 
 export async function openProject(store, id, call = herdr, session = process.env.HERDR_SOCKET_PATH) {
-  const project = store.read().projects.find(p => p.id === id)
+  const { projects, defaultAgent } = store.read()
+  const project = projects.find(p => p.id === id)
   if (!project) throw new Error(t('projectRemoved'))
+  const agent = agentFor(project, defaultAgent)
   const cwd = directory(project.path)
-  let pane = await lookup(project, session, call)
+  let pane = await lookup(project, session, agent, call)
   let focused = false
   try {
     if (!pane) {
@@ -110,7 +141,8 @@ export async function openProject(store, id, call = herdr, session = process.env
     }
     // Persist only the actual layout, even on startup failure. Agent status is always live.
     store.bind(project, pane, session)
-    await launch(pane, project, call)
+    if (agent !== 'terminal') await launch(pane, project, agent, call)
+    store.opened(project)
     return pane.pane_id
   } catch (error) {
     error.focusChanged = focused

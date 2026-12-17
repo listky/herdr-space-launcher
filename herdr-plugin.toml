@@ -1,9 +1,9 @@
 id = "workspace-launcher"
 name = "Workspace Launcher"
-version = "1.4.0"
+version = "1.5.0"
 min_herdr_version = "0.9.5"
 platforms = ["windows"]
-description = "Bookmark folders and open them in Herdr with pi-bolt"
+description = "Find and pin projects, see agent status and launch your preferred CLI in Herdr"
 
 [[actions]]
 id = "open"

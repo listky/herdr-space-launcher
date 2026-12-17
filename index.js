@@ -1,5 +1,5 @@
 import { t } from './src/i18n.js'
-import { herdr, notify } from './src/herdr.js'
+import { herdr, listPanes, notify } from './src/herdr.js'
 import { Projects } from './src/projects.js'
 
 try {
@@ -15,7 +15,7 @@ try {
     case 'picker': {
       const { launcher } = await import('./src/launcher.js')
       const { pluginShortcuts } = await import('./src/shortcuts.js')
-      await launcher(new Projects(), process.stdin, process.stdout, pluginShortcuts())
+      await launcher(new Projects(), process.stdin, process.stdout, pluginShortcuts(), { status: listPanes })
       break
     }
     default: throw new Error(t('usage'))
