@@ -25,19 +25,35 @@ export function filterProjects(projects, query) {
   return projects.filter(p => p.path.toLowerCase().replaceAll('/', '\\').includes(fragment))
 }
 
-export async function launcher(store, stdin = process.stdin, stdout = process.stdout) {
+export async function launcher(store, stdin = process.stdin, stdout = process.stdout, shortcuts = null) {
   if (!stdin.isTTY || !stdout.isTTY) throw new Error(t('terminalRequired'))
   let projects = store.read().projects
   let query = '', input = '', mode = 'list', cursor = 0, message = '', busy = false
   const results = () => filterProjects(projects, query)
   const selected = () => results()[cursor]
+  let setup, field = 0, firstRun = false
+  try {
+    setup = shortcuts?.first()
+    if (setup) { mode = 'shortcuts'; firstRun = true }
+  } catch (error) { message = error.message }
 
   function render() {
     const width = Math.max(10, stdout.columns - 5), rows = Math.max(1, stdout.rows - 6)
     const list = results(), item = list[cursor]
     const lines = []
     const line = (text = '', style = '') => lines.push(' ' + style + fit(text, width) + reset)
-    if (mode === 'path') {
+    if (mode === 'shortcuts') {
+      line(t('shortcuts'), accent)
+      line(t('keysConsent'), muted)
+      line('')
+      for (const [i, key] of setup.keys.entries()) {
+        const label = i === 0 ? t('keysOpen') : t('keysBookmark')
+        line(`${field === i ? '›' : ' '} ${setup.prefix} → ${key.toUpperCase()}   ${label}`, field === i ? accent : '')
+      }
+      line('')
+      line(t('keysEdit'), muted)
+      line(`Enter ${t('keysApply')}   Esc ${t(firstRun ? 'keysSkip' : 'cancel')}`)
+    } else if (mode === 'path') {
       line(t('enterPath'))
       line('> ' + input + '▏', accent)
       line(`Enter ${t('add')}   Esc ${t('cancel')}`, muted)
@@ -58,7 +74,8 @@ export async function launcher(store, stdin = process.stdin, stdout = process.st
       line(`  └ ${item ? item.path : hint}`, muted)
       const clear = query ? `   Ctrl+U ${t('clear')}` : ''
       line(`↑↓ ${t('select')}   Enter ${item ? t('open') : t('add')}   Esc ${t('close')}${clear}`)
-      line(`Ctrl+A ${t('add')}   Ctrl+P ${t('path')}   Del ${t('remove')}`, muted)
+      const settings = shortcuts ? `F2 ${t('shortcuts')}   ` : ''
+      line(`${settings}Ctrl+A ${t('add')}   Ctrl+P ${t('path')}   Del ${t('remove')}`, muted)
     }
     if (message) line(message, warn)
     stdout.write('\x1b[H\x1b[2J' + lines.slice(0, stdout.rows).join('\r\n'))
@@ -93,6 +110,22 @@ export async function launcher(store, stdin = process.stdin, stdout = process.st
           if (name === 'escape') {
             if (mode === 'list') return resolve()
             mode = 'list'
+            if (firstRun) { firstRun = false; shortcuts.skip() }
+          } else if (mode === 'shortcuts') {
+            if (name === 'up' || name === 'down' || name === 'tab') field = 1 - field
+            else if (name === 'return') {
+              busy = true
+              message = t('keysSaving')
+              render()
+              await shortcuts.save(setup)
+              mode = 'list'
+              firstRun = false
+              message = t('keysSaved')
+            } else if (!ctrl && !key.meta && /^[a-z]$/.test(name)) setup.keys[field] = name
+          } else if (mode === 'list' && name === 'f2' && shortcuts) {
+            setup = shortcuts.load()
+            field = 0
+            mode = 'shortcuts'
           } else if (mode === 'list' && ctrl && name === 'u') {
             query = ''
             cursor = 0

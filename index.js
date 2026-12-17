@@ -14,7 +14,8 @@ try {
     }
     case 'picker': {
       const { launcher } = await import('./src/launcher.js')
-      await launcher(new Projects())
+      const { pluginShortcuts } = await import('./src/shortcuts.js')
+      await launcher(new Projects(), process.stdin, process.stdout, pluginShortcuts())
       break
     }
     default: throw new Error(t('usage'))

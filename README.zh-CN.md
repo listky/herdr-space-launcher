@@ -1,4 +1,4 @@
-# Workspace Launcher 1.2.0
+# Workspace Launcher 1.3.0
 
 [English](README.md) | 简体中文
 
@@ -19,7 +19,7 @@ herdr plugin list
 herdr plugin action invoke workspace-launcher.open
 ```
 
-安装时确认插件信息。首次打开列表为空，用 Ctrl+A 选目录。每台电脑的项目登记和快捷键都保存在本机。要使用 **Ctrl+B → F** 和 **Ctrl+B → A**，请按下文的[快捷键说明](#收藏当前项目和可选快捷键)合并配置并热加载。更新 GitHub 安装的插件可执行 `herdr plugin update workspace-launcher`。
+首次打开启动器时，按 **Enter** 启用 **Ctrl+B → F** 和 **Ctrl+B → A**，或按 **Esc** 跳过。以后可在项目列表按 **F2** [修改快捷键](#收藏当前项目和可选快捷键)。按 Ctrl+A 选择项目目录。项目登记和快捷键保存在本机。更新 GitHub 安装的插件可执行 `herdr plugin update workspace-launcher`。
 
 ### 本地开发安装
 
@@ -60,6 +60,7 @@ herdr plugin action invoke workspace-launcher.open
 | 按键 | 操作 |
 | --- | --- |
 | 输入文字、Backspace | 默认按项目名筛选，忽略大小写。带 `\`、`/` 或盘符的输入按路径筛选，例如 `workspace/admin` 或 `D:` |
+| F2 | 设置打开启动器和收藏当前目录的快捷键 |
 | Ctrl+U | 清空筛选，保留弹窗 |
 | ↑ / ↓ | 移动选择，底部为 `+ 添加项目` |
 | Enter | 打开项目、提交路径或确认移除 |
@@ -76,7 +77,13 @@ Herdr 0.9.5 无法给左上角 Workspace 右键菜单添加插件项。先在左
 herdr plugin action invoke workspace-launcher.bookmark
 ```
 
-在 Agent 正占用 Pane 时，使用 Herdr 快捷键调用动作，避免将命令输入 Agent。插件不会改写 Herdr 主配置。要使用快捷键，可将 [examples/keys.toml](examples/keys.toml) 的两个 `[[keys.command]]` 块合并到自己的 Herdr `config.toml`，保留其他设置。Windows 默认路径为 `$env:APPDATA\herdr\config.toml`，指定 `HERDR_CONFIG_PATH` 时以该路径为准。若已有同键绑定，请换用空闲键。保存后在目标会话执行 `herdr config check`，通过后运行 `herdr server reload-config` 热加载快捷键，无需重启 Server。单独执行 `config check` 只会校验配置。未合并这两个配置块时，快捷键不会触发插件，可以直接调用上面的 `herdr plugin action invoke` 命令。
+在 Agent 正占用 Pane 时，使用快捷键可避免将命令输入 Agent。第一次在空闲终端执行 `herdr plugin action invoke workspace-launcher.open`。如果已配置两个动作的快捷键，启动器会直接显示项目列表。
+
+在项目列表按 **F2** 打开快捷键设置。用 ↑/↓ 选中操作，按字母键修改 Herdr 前缀后的按键。按 **Enter** 保存并启用两组快捷键，按 **Esc** 返回并保留原配置。提示冲突时可换一个字母。
+
+安装或更新插件不会改动快捷键。确认保存后，插件会先用 Herdr 校验新配置，在原文件旁备份已有的 `config.toml`，再写入更改并热加载当前会话，无需重启。如果热加载失败且文件没有被其他程序修改，插件会恢复原文件。
+
+如需组合键或使用了界面无法编辑的 TOML 格式，可参考 [examples/keys.toml](examples/keys.toml) 手动修改 `$env:APPDATA\herdr\config.toml`（指定了 `HERDR_CONFIG_PATH` 时以它为准），再执行 `herdr config check && herdr server reload-config`。
 
 | 示例绑定 | 默认前缀下的操作 |
 | --- | --- |

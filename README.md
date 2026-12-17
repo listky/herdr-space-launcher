@@ -1,4 +1,4 @@
-# Workspace Launcher 1.2.0
+# Workspace Launcher 1.3.0
 
 English | [简体中文](README.zh-CN.md)
 
@@ -19,7 +19,7 @@ herdr plugin list
 herdr plugin action invoke workspace-launcher.open
 ```
 
-Confirm the plugin details during installation. The list starts empty. Press Ctrl+A to choose a folder. Projects and shortcuts are local to each machine. To enable **Ctrl+B → F** and **Ctrl+B → A**, [configure and reload the shortcuts](#bookmarks-and-optional-shortcuts). To update, run `herdr plugin update workspace-launcher`.
+The first time you open the launcher, press **Enter** to enable **Ctrl+B → F** and **Ctrl+B → A**, or **Esc** to skip. Press **F2** in the project list to [change shortcuts](#bookmarks-and-optional-shortcuts) anytime. Press Ctrl+A to choose a folder. Projects and shortcuts are local to each machine. To update, run `herdr plugin update workspace-launcher`.
 
 ### Link a local checkout
 
@@ -60,6 +60,7 @@ Select `+ Add Project` and press Enter, or press Ctrl+A. Windows opens a separat
 | Key | Action |
 | --- | --- |
 | Type, Backspace | Filter by project name, ignoring case. Include `\`, `/`, or a drive prefix to filter by path, as in `workspace/admin` or `D:`. |
+| F2 | Configure launcher and bookmark shortcuts. |
 | Ctrl+U | Clear the filter and keep the popup open. |
 | ↑ / ↓ | Move the selection. `+ Add Project` is at the bottom. |
 | Enter | Open a project, submit a path, or confirm removal. |
@@ -76,11 +77,13 @@ Herdr 0.9.5 doesn’t support plugin entries in the upper-left workspace context
 herdr plugin action invoke workspace-launcher.bookmark
 ```
 
-When an agent occupies the pane, use a Herdr shortcut to avoid sending the command to the agent. The plugin leaves Herdr’s main configuration unchanged.
+When an agent occupies the pane, use a Herdr shortcut to avoid sending the command to the agent. Open the launcher once with `herdr plugin action invoke workspace-launcher.open`. If both actions already have shortcuts, the launcher opens the project list directly.
 
-1. Merge both `[[keys.command]]` blocks from [examples/keys.toml](examples/keys.toml) into Herdr’s `config.toml`, preserving existing settings. Windows defaults to `$env:APPDATA\herdr\config.toml`. Use `HERDR_CONFIG_PATH` if set. Choose unused keys if bindings conflict.
-2. Save and run `herdr config check` in the target session. This only validates the configuration.
-3. Once validation passes, run `herdr server reload-config` to apply the shortcuts without restarting the server. Until configured, use the `herdr plugin action invoke` commands above.
+Press **F2** in the list to open Shortcuts. Use ↑/↓ to choose an action and type a letter to change the key after your Herdr prefix. Press **Enter** to save both bindings or **Esc** to return without changing Herdr’s config. If a key is taken, try another letter.
+
+Saving checks the proposed config with Herdr, backs up the existing `config.toml` next to the original before changing it, then reloads the current server. If reload fails, the plugin restores the previous file unless it has changed elsewhere. Installing or updating alone never changes your bindings.
+
+For custom combinations or unsupported TOML layouts, use [examples/keys.toml](examples/keys.toml) as a reference. Edit `$env:APPDATA\herdr\config.toml` or `HERDR_CONFIG_PATH` if set, then run `herdr config check && herdr server reload-config`.
 
 | Example binding | Default prefix sequence |
 | --- | --- |
