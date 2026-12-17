@@ -73,6 +73,66 @@ test('manual and bookmark deduplicate in both directions and removal preserves d
   assert.equal(new Projects(path.dirname(store.file)).read().projects.length, 1)
 })
 
+test('workspace labels refresh old entries by path without losing bindings', windows, t => {
+  const { store, context, cwd, pane } = fixture(t)
+  const labeled = { ...context, workspace_label: '  Portal  ' }
+  const first = store.bookmark(labeled)
+  assert.equal(first.name, 'Portal')
+  assert.equal(first.path, cwd)
+  store.bind(first, pane, 'test-session')
+  const [before] = store.read().projects
+  const renamed = store.bookmark({ ...context, workspace_label: '控制台' })
+  assert.deepEqual(renamed, { ...before, name: '控制台' })
+  assert.equal(store.bookmark({ ...context, workspace_label: ' ' }), false)
+  assert.equal(store.add(cwd), false)
+  assert.deepEqual(store.read().projects, [renamed])
+  assert.throws(() => store.rename(first, 'stale'))
+  store.remove(first.id)
+  store.add(cwd)
+  const [manual] = store.read().projects
+  assert.deepEqual(store.bookmark(labeled), { ...manual, name: 'Portal' })
+  assert.equal(store.read().projects.length, 1)
+})
+
+test('Ctrl+R edits the filtered entry, cancels safely and keeps the new selection', windows, async t => {
+  const { store, context, cwd } = fixture(t)
+  store.add(path.dirname(cwd))
+  const original = store.bookmark({ ...context, workspace_label: 'Old label' })
+  const input = Object.assign(new PassThrough(), { isTTY: true, setRawMode() {} })
+  const output = Object.assign(new PassThrough(), { isTTY: true, columns: 90, rows: 16 })
+  let screen = ''
+  output.on('data', chunk => { screen = stripVTControlCharacters(chunk.toString()) })
+  const done = launcher(store, input, output)
+  input.write('old\x12')
+  assert.match(screen, /> Old label/)
+  input.write('\x15discard')
+  input.emit('keypress', '', { name: 'escape' })
+  assert.match(screen, /old  1\/2/)
+  input.write('\x12\x15   \r')
+  assert.match(screen, /非空名称|Enter a name/)
+  assert.equal(store.read().projects[1].name, 'Old label')
+  input.write('\x15新名称 2\r')
+  assert.match(screen, /2\/2[\s\S]*› 新名称 2/)
+  const saved = store.read().projects[1]
+  assert.equal(saved.id, original.id)
+  assert.equal(saved.path, cwd)
+  assert.equal(saved.name, '新名称 2')
+  assert.throws(() => store.rename(saved, 'bad\x1bname'))
+  input.write('\x03')
+  await done
+})
+
+test('recreation uses the saved name and the original directory', windows, async t => {
+  const { store, cwd, pane } = fixture(t)
+  const saved = store.rename(store.add(cwd), 'New label')
+  await openProject(store, saved.id, async (...args) => {
+    if (args[0] === 'pane' && args[1] === 'list') return { panes: [] }
+    assert.deepEqual(args, ['workspace', 'create', '--cwd', cwd, '--label', 'New label', '--focus'])
+    return { root_pane: { ...pane, agent: 'pi-bolt' } }
+  })
+  assert.equal(store.read().projects[0].name, 'New label')
+})
+
 test('bad JSON or schema is preserved, locked config is not replaced', t => {
   const { store } = fixture(t)
   for (const text of ['{', '{}', '{"version":1,"defaultAgent":"pi-bolt","projects":[null]}']) {

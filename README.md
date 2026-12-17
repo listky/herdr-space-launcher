@@ -1,4 +1,4 @@
-# Workspace Launcher 1.3.0
+# Workspace Launcher 1.4.0
 
 English | [简体中文](README.zh-CN.md)
 
@@ -61,7 +61,8 @@ Select `+ Add Project` and press Enter, or press Ctrl+A. Windows opens a separat
 | --- | --- |
 | Type, Backspace | Filter by project name, ignoring case. Include `\`, `/`, or a drive prefix to filter by path, as in `workspace/admin` or `D:`. |
 | F2 | Configure launcher and bookmark shortcuts. |
-| Ctrl+U | Clear the filter and keep the popup open. |
+| Ctrl+R | Rename the selected project. Press Ctrl+U to clear the current name, Enter to save or Esc to cancel. |
+| Ctrl+U | Clear the filter or the name being edited. |
 | ↑ / ↓ | Move the selection. `+ Add Project` is at the bottom. |
 | Enter | Open a project, submit a path, or confirm removal. |
 | Ctrl+A / Ctrl+P | Choose a folder / enter a path manually. |
@@ -76,6 +77,10 @@ Herdr 0.9.5 doesn’t support plugin entries in the upper-left workspace context
 ```powershell
 herdr plugin action invoke workspace-launcher.bookmark
 ```
+
+Bookmarks use the current workspace label. Folders added by hand or through the folder picker start with the folder name. Bookmark the same folder again to replace the saved name with the latest workspace label, including any name you set with Ctrl+R. The path stays the same and the list keeps one entry per folder.
+
+Ctrl+R edits the launcher name only. It leaves the folder and any open workspace unchanged. You can search by the new name immediately.
 
 When an agent occupies the pane, use a Herdr shortcut to avoid sending the command to the agent. Open the launcher once with `herdr plugin action invoke workspace-launcher.open`. If both actions already have shortcuts, the launcher opens the project list directly.
 
@@ -92,7 +97,7 @@ For custom combinations or unsupported TOML layouts, use [examples/keys.toml](ex
 
 ## Opening and resuming projects
 
-1. The launcher checks that the folder exists, then checks the cached pane ID and folder for the current session. If needed, it queries `pane list` for a matching folder. It reuses a matching workspace or creates one named after the folder with that folder as its working directory.
+1. The launcher checks that the folder exists, then checks the cached pane ID and folder for the current session. If needed, it queries `pane list` for a matching folder. It reuses a matching workspace or creates one with the saved display name and the original folder as its working directory.
 2. The launcher switches to the workspace and tab. If the pane reports `agent: pi-bolt`, it sends nothing. If the agent has exited, the launcher checks the foreground process and the default idle `PS path>` prompt before sending `pi-bolt` to the same pane. It queries Herdr again to verify startup.
 3. After deleting a workspace, reopen the project to find or create a match. If the path is invalid, restore it or remove and re-add the entry. If the linked terminal changed directories, return to the original folder first.
 

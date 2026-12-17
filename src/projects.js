@@ -13,6 +13,7 @@ export function normalize(input) {
 }
 
 const key = p => normalize(p).toLowerCase()
+const displayName = value => typeof value === 'string' && !/[\x00-\x1f\x7f-\x9f]/.test(value) ? value.trim() : ''
 export function samePath(a, b) {
   try { return key(a) === key(b) } catch { return false }
 }
@@ -80,10 +81,16 @@ export class Projects {
 
   add(input, context) {
     const full = directory(input)
+    const label = displayName(context?.workspace_label)
     return this.update(list => {
-      if (list.some(p => samePath(p.path, full))) return false
+      const existing = list.find(p => samePath(p.path, full))
+      if (existing) {
+        if (!label || label === existing.name) return false
+        existing.name = label
+        return existing
+      }
       const project = {
-        id: randomUUID(), name: win32.basename(full) || full, path: full,
+        id: randomUUID(), name: label || win32.basename(full) || full, path: full,
         source: context ? 'bookmark' : 'manual', createdAt: new Date().toISOString(),
         workspaceId: context?.workspace_id ?? null, paneId: context?.focused_pane_id ?? null,
         session: context ? process.env.HERDR_SOCKET_PATH : undefined
@@ -97,6 +104,19 @@ export class Projects {
     const cwd = context.workspace_cwd || context.focused_pane_cwd
     if (!cwd) throw new Error(t('selectRoot'))
     return this.add(cwd, context)
+  }
+
+  rename(project, value) {
+    const name = displayName(value)
+    if (!name) throw new Error(t('invalidName'))
+    return this.update(list => {
+      const saved = list.find(p => p.id === project.id && samePath(p.path, project.path))
+      if (!saved) throw new Error(t('projectRemoved'))
+      if (saved.name !== project.name) throw new Error(t('projectChanged'))
+      if (saved.name === name) return false
+      saved.name = name
+      return saved
+    })
   }
 
   remove(id) {

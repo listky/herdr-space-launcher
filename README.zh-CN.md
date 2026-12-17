@@ -1,4 +1,4 @@
-# Workspace Launcher 1.3.0
+# Workspace Launcher 1.4.0
 
 [English](README.md) | 简体中文
 
@@ -61,7 +61,8 @@ herdr plugin action invoke workspace-launcher.open
 | --- | --- |
 | 输入文字、Backspace | 默认按项目名筛选，忽略大小写。带 `\`、`/` 或盘符的输入按路径筛选，例如 `workspace/admin` 或 `D:` |
 | F2 | 设置打开启动器和收藏当前目录的快捷键 |
-| Ctrl+U | 清空筛选，保留弹窗 |
+| Ctrl+R | 重命名选中的项目。按 Ctrl+U 清空原名，Enter 保存，Esc 取消。 |
+| Ctrl+U | 清空筛选或正在编辑的项目名 |
 | ↑ / ↓ | 移动选择，底部为 `+ 添加项目` |
 | Enter | 打开项目、提交路径或确认移除 |
 | Ctrl+A / Ctrl+P | 选择文件夹 / 手动输入 |
@@ -76,6 +77,10 @@ Herdr 0.9.5 无法给左上角 Workspace 右键菜单添加插件项。先在左
 ```powershell
 herdr plugin action invoke workspace-launcher.bookmark
 ```
+
+收藏时使用左上角的 Workspace 名称。手动输入路径或通过目录选择器添加时，默认使用文件夹名。再次收藏同一目录会用最新的 Workspace 名称覆盖列表中的显示名，包括用 Ctrl+R 设置的名称。路径保持不变，也不会新增重复记录。
+
+在列表中按 Ctrl+R 可以单独修改启动器里的名称，保存后即可用新名称搜索。磁盘目录和已经打开的 Workspace 名称都保持不变。
 
 在 Agent 正占用 Pane 时，使用快捷键可避免将命令输入 Agent。第一次在空闲终端执行 `herdr plugin action invoke workspace-launcher.open`。如果已配置两个动作的快捷键，启动器会直接显示项目列表。
 
@@ -92,7 +97,7 @@ herdr plugin action invoke workspace-launcher.bookmark
 
 ## 打开和恢复
 
-1. 校验登记目录仍存在。先检查当前会话缓存的 Pane ID 和目录，未命中时查询 `pane list` 按目录匹配。发现已打开的 Workspace 时复用它。没有匹配才创建 Workspace，标签取目录名，工作目录为登记路径。
+1. 校验登记目录仍存在。先检查当前会话缓存的 Pane ID 和目录，未命中时查询 `pane list` 按目录匹配。发现已打开的 Workspace 时复用它。没有匹配才创建 Workspace，标签使用启动器中保存的显示名，工作目录为登记路径。
 2. 切换 Workspace 和对应 Tab。若 Pane 已报告 `agent: pi-bolt`，不再发送命令。若 Agent 已退出，确认前台进程和默认的空闲 `PS 路径>` 提示符后，在原 Pane 发送固定命令 `pi-bolt`。启动后再查询 Herdr 验证。
 3. 删除 Workspace 后再次打开会重新匹配或创建。目录失效时可修复路径，或移除登记并重新添加。已绑定终端的工作目录发生变化时，请先回到原目录。
 

@@ -53,6 +53,11 @@ export async function launcher(store, stdin = process.stdin, stdout = process.st
       line('')
       line(t('keysEdit'), muted)
       line(`Enter ${t('keysApply')}   Esc ${t(firstRun ? 'keysSkip' : 'cancel')}`)
+    } else if (mode === 'rename') {
+      line(t('renameHint'))
+      line(`  └ ${item.path}`, muted)
+      line('> ' + input + '▏', accent)
+      line(`Enter ${t('save')}   Ctrl+U ${t('clear')}   Esc ${t('cancel')}`, muted)
     } else if (mode === 'path') {
       line(t('enterPath'))
       line('> ' + input + '▏', accent)
@@ -73,7 +78,8 @@ export async function launcher(store, stdin = process.stdin, stdout = process.st
       const hint = query && !list.length ? t('noMatches') : t('chooseHint')
       line(`  └ ${item ? item.path : hint}`, muted)
       const clear = query ? `   Ctrl+U ${t('clear')}` : ''
-      line(`↑↓ ${t('select')}   Enter ${item ? t('open') : t('add')}   Esc ${t('close')}${clear}`)
+      const rename = item ? `   Ctrl+R ${t('rename')}` : ''
+      line(`↑↓ ${t('select')}   Enter ${item ? t('open') : t('add')}${rename}   Esc ${t('close')}${clear}`)
       const settings = shortcuts ? `F2 ${t('shortcuts')}   ` : ''
       line(`${settings}Ctrl+A ${t('add')}   Ctrl+P ${t('path')}   Del ${t('remove')}`, muted)
     }
@@ -126,6 +132,17 @@ export async function launcher(store, stdin = process.stdin, stdout = process.st
             setup = shortcuts.load()
             field = 0
             mode = 'shortcuts'
+          } else if (mode === 'list' && ctrl && name === 'r' && selected()) {
+            input = selected().name
+            mode = 'rename'
+          } else if (mode === 'rename' && ctrl && name === 'u') {
+            input = ''
+          } else if (mode === 'rename' && name === 'return') {
+            const project = selected()
+            const renamed = store.rename(project, input)
+            refresh(renamed ? t('renamed', { name: renamed.name }) : '')
+            if (!results().some(p => p.id === project.id)) query = ''
+            cursor = Math.max(0, results().findIndex(p => p.id === project.id))
           } else if (mode === 'list' && ctrl && name === 'u') {
             query = ''
             cursor = 0
@@ -177,11 +194,11 @@ export async function launcher(store, stdin = process.stdin, stdout = process.st
             }
             if (folder) add(folder)
           } else {
-            const value = mode === 'path' ? input : query
+            const value = mode === 'list' ? query : input
             let next = value
             if (name === 'backspace') next = [...value].slice(0, -1).join('')
             else if (str && !ctrl && !key.meta && !/[\x00-\x1f\x7f]/.test(str)) next += str
-            if (mode === 'path') input = next
+            if (mode !== 'list') input = next
             else if (query !== next) { query = next; cursor = 0 }
           }
         } catch (error) { message = error.message }

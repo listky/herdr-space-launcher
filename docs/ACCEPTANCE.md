@@ -54,6 +54,10 @@ Windows 下运行 `npm test`，10 项通过，0 项失败，0 项跳过。测试
 
 调整后，普通关键词只匹配项目名，输入 `w` 显示 `admin-web` 和 `1/3`。输入 `workspace/admin` 可以按路径筛选。实测 Ctrl+U 清空筛选、方向键选项和 Esc 取消路径输入正常。将转义序列等待时间设为 30 ms 后，列表按一次 Esc 即关闭，三次实测为 94、99、97 ms，含外层 CLI 发送和读取界面时间。`npm test` 共 11 项通过。
 
+## 2026-12-17 v1.4.0 收藏名称和重命名
+
+在独立 Herdr 0.9.5 会话中收藏名为 `main` 的工作区，再用 `workspace rename` 改名并重新按 Ctrl+B → A。对比项目记录确认只有 `name` 更新，原目录和绑定保留。按 Ctrl+B → F 打开列表，Ctrl+R、Ctrl+U 输入 `ICMS Portal` 后按 Enter，显示名立即更新，已打开的工作区保留原标签。输入 `portal` 筛选命中。关闭该工作区并从列表重新打开，新工作区 `w3` 的标签为 `ICMS Portal`，Pane 的 cwd 仍为临时目录下的 `demo\main`，Agent 为 `pi-bolt`。
+
 ## 2026-12-17 v1.3.0 快捷键设置
 
 在独立 Herdr 0.9.5 会话中使用 `HERDR_CONFIG_PATH` 指向只有 `onboarding = false` 的测试文件。首次打开显示两组建议快捷键。按 Enter 后生成备份并热加载，关闭弹窗后 Ctrl+B → F 成功打开列表。按 F2 修改打开键，S 提示占用，改用 U 后保存成功。Ctrl+B → A 收藏当前目录，Ctrl+B → U 打开列表并显示收藏的目录。两项动作日志均为 `succeeded`。测试后移除独立会话和临时文件。
