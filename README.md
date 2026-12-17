@@ -8,7 +8,7 @@
 
 ### 从 GitHub 安装到另一台电脑
 
-在目标电脑的 Herdr PowerShell Pane 中运行以下命令。Herdr 使用 Git HTTPS 下载仓库，需要 Git 能访问 `listky/herdr-space-launcher`。若尚未配置私有仓库访问，可先用 GitHub CLI 执行 `gh auth login` 和 `gh auth setup-git`，登录有读取权限的账号。
+在目标电脑的 Herdr PowerShell Pane 中运行以下命令。Herdr 通过 Git HTTPS 从公开仓库下载插件，无需登录 GitHub 或安装 GitHub CLI。
 
 ```powershell
 Get-Command herdr, node, pwsh, pi-bolt, git
